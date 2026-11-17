@@ -1,0 +1,8 @@
+# camera service — config.yaml contains RTSP passwords and the API key
+vision/config.yaml
+vision/zones_*.yaml
+vision/.venv/
+vision/*.pt
+__pycache__/
+.env*
+!.env.example
