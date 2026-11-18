@@ -6,3 +6,6 @@ vision/*.pt
 __pycache__/
 .env*
 !.env.example
+vision/.vision_key
+vision/demo/
+supabase/setup_all.sql
