@@ -122,7 +122,7 @@ export default function TablesAdmin({ tables, qrs, restaurantName }: Props) {
       </div>
 
       <p className="text-sm text-stone-500 print:hidden">
-        The <b>Code</b> must match the table code in the camera service&apos;s <code>config.yaml</code>. Map X/Y place the table on the Floor view (0–100%).
+        Camera zones are drawn per table in <b>📷 Cameras</b>. Map X/Y place the table on the Floor view (0–100%).
       </p>
 
       {/* Printable QR cards */}

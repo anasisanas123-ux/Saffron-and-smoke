@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { RestaurantTable, TableStatus } from "@/lib/types";
@@ -19,10 +20,17 @@ export default function FloorMap() {
   const [tables, setTables] = useState<RestaurantTable[]>([]);
   const [selected, setSelected] = useState<RestaurantTable | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [requests, setRequests] = useState<Record<string, string[]>>({}); // table id → open request kinds
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from("restaurant_tables").select("*").order("code");
+    const [{ data }, req] = await Promise.all([
+      supabase.from("restaurant_tables").select("*").order("code"),
+      supabase.from("table_requests").select("table_id, kind").eq("status", "open"),
+    ]);
     setTables((data ?? []) as RestaurantTable[]);
+    const map: Record<string, string[]> = {};
+    for (const r of (req.data ?? []) as { table_id: string; kind: string }[]) (map[r.table_id] ??= []).push(r.kind);
+    setRequests(map);
   }, [supabase]);
 
   useEffect(() => {
@@ -35,6 +43,7 @@ export default function FloorMap() {
           setTables((ts) => ts.map((t) => (t.id === row.id ? row : t)));
         } else load();
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "table_requests" }, () => load())
       .subscribe();
     const clock = setInterval(() => setNow(Date.now()), 20000);
     return () => {
@@ -84,6 +93,13 @@ export default function FloorMap() {
               <span className="hidden text-[10px] leading-tight sm:block">
                 {t.status === "occupied" && t.people_count > 0 ? `${t.people_count} 👤` : s.label}
               </span>
+              {requests[t.id] && (
+                <span className="absolute -left-2 -top-3 flex gap-0.5 text-lg drop-shadow" title="Open requests">
+                  {requests[t.id].includes("waiter") && <span className="animate-bounce">🔔</span>}
+                  {requests[t.id].includes("bill") && <span className="animate-bounce">🧾</span>}
+                  {requests[t.id].includes("bad_review") && <span>⚠️</span>}
+                </span>
+              )}
               <span
                 title={cameraOnline(t) ? "Camera online" : "No camera data"}
                 className={`absolute right-1 top-1 h-2 w-2 rounded-full ${cameraOnline(t) ? "bg-emerald-500" : "bg-stone-300"}`}
@@ -115,7 +131,12 @@ export default function FloorMap() {
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setSelected(null)}>
           <div className="w-full max-w-sm space-y-3 rounded-3xl bg-white p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-xl font-bold">{selected.label}</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xl font-bold">{selected.label}</h2>
+              <Link href={`/staff/bill/${selected.id}`} className="rounded-xl bg-stone-900 px-3 py-2 text-sm font-semibold text-white">
+                🧾 Bill & split
+              </Link>
+            </div>
             <p className="text-sm text-stone-500">
               Currently <b>{STYLE[selected.status].label}</b>. Set manually (the camera will update it again when it sees a change):
             </p>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { MenuItem } from "@/lib/types";
 import SpinViewer from "@/components/media/SpinViewer";
+import { SHOW_3D } from "@/lib/format";
 
 export default function LandingHero({ items }: { items: MenuItem[] }) {
   const [i, setI] = useState(0);
@@ -22,7 +23,7 @@ export default function LandingHero({ items }: { items: MenuItem[] }) {
     <section className="grid flex-1 items-center gap-8 py-6 md:grid-cols-2">
       <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
         <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-amber-200">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-300" /> Menu in 360°
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-300" /> {SHOW_3D ? "Menu in 360°" : "Order from your table"}
         </p>
         <h1 className="font-display text-5xl font-semibold leading-[0.98] tracking-tight sm:text-7xl">
           Taste it with
@@ -30,7 +31,9 @@ export default function LandingHero({ items }: { items: MenuItem[] }) {
           <span className="bg-gradient-to-r from-amber-200 via-amber-400 to-orange-500 bg-clip-text italic text-transparent">your eyes first.</span>
         </h1>
         <p className="mt-6 max-w-md text-lg leading-relaxed text-white/60">
-          Spin every dish, see it on your table in AR, and order in a few taps — no waiting for the waiter.
+          {SHOW_3D
+            ? "Spin every dish, see it on your table in AR, and order in a few taps — no waiting for the waiter."
+            : "Browse the menu, order in a few taps, and track your food live — dine in, takeaway or delivery."}
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link href="/menu" className="btn-primary h-14 px-8 text-base">
@@ -40,7 +43,7 @@ export default function LandingHero({ items }: { items: MenuItem[] }) {
         {item && (
           <AnimatePresence mode="wait">
             <motion.p key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-8 text-sm text-white/40">
-              Now spinning: <span className="text-white/80">{item.name}</span>
+              {SHOW_3D ? "Now spinning" : "Chef's pick"}: <span className="text-white/80">{item.name}</span>
             </motion.p>
           </AnimatePresence>
         )}
@@ -56,9 +59,14 @@ export default function LandingHero({ items }: { items: MenuItem[] }) {
               animate={{ opacity: 1, scale: 1, rotate: 0 }}
               exit={{ opacity: 0, scale: 0.9, rotate: 10 }}
               transition={{ type: "spring", bounce: 0.25, duration: 0.8 }}
-              className="relative mx-auto aspect-square w-full max-w-[560px]"
+              className={`relative mx-auto w-full max-w-[560px] ${SHOW_3D ? "aspect-square" : "aspect-[4/3]"}`}
             >
-              <SpinViewer frames={item.spin_frames} alt={item.name} className="h-full w-full" />
+              {SHOW_3D ? (
+                <SpinViewer frames={item.spin_frames} alt={item.name} className="h-full w-full" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.image_url ?? ""} alt={item.name} className="h-full w-full rounded-[32px] border border-white/10 object-cover shadow-2xl shadow-black/50" />
+              )}
             </motion.div>
           </AnimatePresence>
           <div className="mt-2 flex justify-center gap-2">

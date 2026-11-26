@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import type { MenuItem } from "@/lib/types";
-import { pkr } from "@/lib/format";
+import { pkr, SHOW_3D } from "@/lib/format";
 import ItemMedia from "@/components/media/ItemMedia";
 
 export default function ItemDetail({
@@ -48,7 +48,7 @@ export default function ItemDetail({
 
         <div className="grid gap-6 p-5 sm:p-8 md:grid-cols-[1.1fr_1fr] md:items-center">
           <motion.div layoutId={`media-${item.id}`}>
-            <ItemMedia item={item} className="aspect-square" />
+            <ItemMedia item={item} className={SHOW_3D ? "aspect-square" : "aspect-[4/3] md:aspect-square"} />
           </motion.div>
 
           <div className="space-y-5">
@@ -56,8 +56,8 @@ export default function ItemDetail({
               <div className="mb-3 flex flex-wrap gap-2 text-xs font-medium">
                 {item.is_veg && <span className="rounded-full border border-emerald-400/40 bg-emerald-400/10 px-3 py-1 text-emerald-300">🌱 Vegetarian</span>}
                 {item.spicy_level > 0 && <span className="rounded-full border border-red-400/40 bg-red-400/10 px-3 py-1 text-red-300">{"🌶️".repeat(item.spicy_level)} Spicy</span>}
-                {item.spin_frames.length > 1 && <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-white/80">360° view</span>}
-                {item.model_url && <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-white/80">3D · AR ready</span>}
+                {SHOW_3D && item.spin_frames.length > 1 && <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-white/80">360° view</span>}
+                {SHOW_3D && item.model_url && <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-white/80">3D · AR ready</span>}
               </div>
               <h2 className="font-display text-4xl font-semibold leading-tight text-white">{item.name}</h2>
               <p className="mt-3 leading-relaxed text-white/60">{item.description}</p>

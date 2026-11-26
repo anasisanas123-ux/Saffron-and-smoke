@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useAnimationControls } from "motion/react";
-import type { Category, MenuItem } from "@/lib/types";
-import { pkr } from "@/lib/format";
+import type { Category, MenuItem, OrderingOptions } from "@/lib/types";
+import { pkr, SHOW_3D } from "@/lib/format";
 import { cartCount, cartTotal, useCart } from "@/store/cart";
 import { isCutout } from "@/components/media/ItemMedia";
 import Hero from "./Hero";
@@ -22,6 +22,7 @@ interface Props {
   tableLabel: string | null;
   restaurantName: string;
   demo: boolean;
+  ordering: OrderingOptions;
 }
 
 interface Flyer {
@@ -31,7 +32,7 @@ interface Flyer {
   to: DOMRect;
 }
 
-export default function MenuView({ categories, items, featuredIds, tableToken, tableLabel, restaurantName, demo }: Props) {
+export default function MenuView({ categories, items, featuredIds, tableToken, tableLabel, restaurantName, demo, ordering }: Props) {
   const { lines, add, setQty, setTable, tableToken: savedToken } = useCart();
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
 
@@ -54,8 +55,9 @@ export default function MenuView({ categories, items, featuredIds, tableToken, t
 
   const featured = useMemo(() => {
     const byId = new Map(items.map((i) => [i.id, i]));
-    const picked = featuredIds.map((id) => byId.get(id)).filter((i): i is MenuItem => !!i && i.spin_frames.length > 1);
-    return picked.length ? picked : items.filter((i) => i.spin_frames.length > 1 && i.is_available).slice(0, 4);
+    const hasMedia = (i: MenuItem) => (SHOW_3D ? i.spin_frames.length > 1 : !!i.image_url);
+    const picked = featuredIds.map((id) => byId.get(id)).filter((i): i is MenuItem => !!i && hasMedia(i));
+    return picked.length ? picked : items.filter((i) => hasMedia(i) && i.is_available).slice(0, 4);
   }, [items, featuredIds]);
 
   const filtering = query.trim() !== "" || vegOnly || only3d;
@@ -143,6 +145,7 @@ export default function MenuView({ categories, items, featuredIds, tableToken, t
               </span>
             )}
             <div className="ml-auto flex items-center gap-2">
+              {activeToken && <CallWaiter tableToken={activeToken} />}
               <motion.button
                 ref={cartBtn}
                 animate={cartControls}
@@ -191,7 +194,7 @@ export default function MenuView({ categories, items, featuredIds, tableToken, t
                 />
               </div>
               <Toggle on={vegOnly} onClick={() => setVegOnly((v) => !v)} label="🌱" title="Vegetarian only" />
-              <Toggle on={only3d} onClick={() => setOnly3d((v) => !v)} label="360°" title="Only dishes with 360° / 3D view" />
+              {SHOW_3D && <Toggle on={only3d} onClick={() => setOnly3d((v) => !v)} label="360°" title="Only dishes with 360° / 3D view" />}
             </div>
             <nav ref={navRef} className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1">
               {sections.map((s) => (
@@ -248,6 +251,7 @@ export default function MenuView({ categories, items, featuredIds, tableToken, t
               {demo && " · demo menu"}
             </span>
             <span className="flex gap-4">
+              <Link href="/games" className="hover:text-white/70">🎮 Games</Link>
               <Link href="/credits" className="hover:text-white/70">Media credits</Link>
               <Link href="/staff/login" className="hover:text-white/70">Staff</Link>
             </span>
@@ -317,7 +321,62 @@ export default function MenuView({ categories, items, featuredIds, tableToken, t
         )}
       </AnimatePresence>
 
-      <AnimatePresence>{cartOpen && <CartDrawer tableToken={activeToken} demo={demo} onClose={() => setCartOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>{cartOpen && <CartDrawer tableToken={activeToken} demo={demo} ordering={ordering} onClose={() => setCartOpen(false)} />}</AnimatePresence>
+    </div>
+  );
+}
+
+/** "Call waiter" / "Bill please" from the table. */
+function CallWaiter({ tableToken }: { tableToken: string }) {
+  const [open, setOpen] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  async function call(kind: "waiter" | "bill") {
+    setOpen(false);
+    const res = await fetch("/api/tables/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, tableToken }) });
+    const data = await res.json().catch(() => ({}));
+    setSent(res.ok ? (kind === "bill" ? "🧾 Bill is on its way" : "🔔 A waiter is coming") : (data.error ?? "Could not reach staff"));
+    setTimeout(() => setSent(null), 5000);
+  }
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-lg transition hover:bg-white/10"
+        aria-label="Call a waiter or ask for the bill"
+        aria-expanded={open}
+      >
+        🔔
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            className="absolute right-0 top-12 z-50 w-52 overflow-hidden rounded-2xl border border-white/10 bg-stone-900 p-1 shadow-2xl"
+          >
+            <button onClick={() => call("waiter")} className="block w-full rounded-xl px-4 py-3 text-left text-sm text-white hover:bg-white/10">
+              🔔 Call a waiter
+            </button>
+            <button onClick={() => call("bill")} className="block w-full rounded-xl px-4 py-3 text-left text-sm text-white hover:bg-white/10">
+              🧾 Bring the bill
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {sent && (
+          <motion.p
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="absolute right-0 top-12 z-50 w-56 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-medium text-stone-950 shadow-2xl"
+            role="status"
+          >
+            {sent}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

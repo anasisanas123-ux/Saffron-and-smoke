@@ -27,6 +27,19 @@
 - **Kitchen board**: live orders, beep on new order, New → Preparing → Ready → Served.
 - **Floor map**: live free / occupied / needs-cleaning from cameras, with manual override.
 - **Admin**: edit menu, upload media, mark items sold out, manage tables, print QR cards.
+- **Owner portal** (`/owner`): revenue, orders, busiest hours, top dishes, table performance, and customer **food reviews** (overall + per-dish stars).
+- **Food reviews**: once an order is served, the customer's order page asks them to rate the meal and each dish.
+- **Call waiter / request bill** from the menu or order page — staff see it live on every screen, with a push alert.
+- **Wait-time estimate** on the order page, learned from the kitchen's real cooking times.
+- **Kitchen timing**: ticket timers turn amber then red when late (target set in Owner → Settings); kitchen-speed report in Analytics.
+- **Kitchen printing**: 🖨 per ticket, or auto-print every new order (80 mm receipt printers, plain browser printing).
+- **Takeaway & delivery** for customers without a table QR (name, phone, address, delivery fee).
+- **Split bill**: staff split a table's bill equally or by dish and print one slip per person; customers can split on their phone too.
+- **Owner alerts by email**: nightly summary + instant alert for low ratings (WhatsApp can be added later in `web/src/lib/notify.ts`).
+- **Staff management** in the Owner portal: add people, roles, reset passwords, deactivate; shift clock-in/out and sales per person.
+- **Installable apps** for staff and owner (Add to Home screen) with push notifications.
+- **Game corner** for customers waiting for food (`/games`, also on the order page).
+- **Real food photos** on the menu; 360°/3D views are switched off (`NEXT_PUBLIC_SHOW_3D=true` brings them back).
 
 ---
 
@@ -59,6 +72,26 @@ Without Supabase keys, the site runs on a **built-in demo menu** ([web/src/lib/d
    ```
    Repeat for kitchen staff with role `'kitchen'` or `'waiter'`. Those roles see only Kitchen and Floor.
 
+### Owner portal + food reviews
+1. **SQL Editor** → run [supabase/reviews.sql](supabase/reviews.sql) once.
+2. Then run [supabase/upgrade_v2.sql](supabase/upgrade_v2.sql) once (waiter calls, timings, takeaway/delivery, shifts, push, settings) and [supabase/menu_photos.sql](supabase/menu_photos.sql) to give the demo dishes real photos.
+3. Open <http://localhost:3000/owner> and enter the owner password (`OWNER_PASSWORD`, default **`123`**). **Change it in Vercel before going live** — a 3-character password can be guessed.
+4. Without Supabase keys, the portal shows clearly-labelled demo data.
+
+### Owner alerts (email now, WhatsApp later)
+1. Create a free account at <https://resend.com>, make an API key → `RESEND_API_KEY`.
+2. Set `OWNER_EMAIL` (or the email in Owner → Settings). Until you verify a domain in Resend, mail can only go to the address you signed up to Resend with.
+3. Set `CRON_SECRET` to a long random string in Vercel. [web/vercel.json](web/vercel.json) runs the nightly summary at 23:00 Pakistan time (18:00 UTC).
+4. Owner → Settings → **Send test alert**.
+
+### Push notifications + installable apps
+1. Run `npx web-push generate-vapid-keys` once and put the keys in `NEXT_PUBLIC_VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (and your email in `VAPID_SUBJECT`).
+2. On each staff tablet/phone: open `/staff`, **Add to Home screen**, then tap **🔔 Enable alerts** in the header. Kitchen gets new orders; waiters get waiter calls, bill requests and unhappy-guest alerts. The owner turns alerts on in Owner → Settings.
+3. iPhone: push works only after adding the app to the Home screen (iOS 16.4+).
+
+### Kitchen printer
+Install the receipt printer on the kitchen PC/tablet as a normal printer. Use 🖨 on a ticket, or tick **Auto-print new orders** on the kitchen screen. For printing without the print dialog, start Chrome with `--kiosk-printing` and make the receipt printer the default.
+
 ## 2. Run the website locally
 ```bash
 cd web
@@ -85,36 +118,47 @@ Until Safepay keys are set, customers can still order with "Pay at counter".
 
 > If you change domains later, reprint the QR codes. Pressing "↻ QR" on a table makes its old printed code stop working.
 
-## 5. Camera service (runs on a PC in the restaurant)
-Requirements: Windows/Linux PC on the same network as the CCTV recorder. Python 3.10+. An NVIDIA GPU is optional but recommended for more than 4 cameras.
+## 5. CCTV cameras (table detection)
+A PC inside the restaurant watches the CCTV cameras and sends only **table status** to the website. Video never leaves the restaurant. Cameras and table zones are managed on the website in **Staff → 📷 Cameras**.
 
-```bash
-cd vision
-python -m venv .venv
-.venv\Scripts\activate          # Linux/Mac: source .venv/bin/activate
-pip install -r requirements.txt
-copy config.example.yaml config.yaml   # then edit it
-```
+**One-time database update:** run [supabase/cameras.sql](supabase/cameras.sql) in Supabase → SQL Editor.
 
-1. **Find each camera's RTSP URL** (check your DVR/NVR brand; examples are in `config.example.yaml`). Test it in VLC → Media → Open Network Stream.
-2. **Draw table zones** for each camera:
-   ```bash
-   python calibrate.py --source "rtsp://..." --tables T1,T2,T3
-   ```
-   Click around each table *and its chairs*, then press `n` for the next table and `s` to save. Paste the output into `config.yaml`.
-   The codes (T1, T2…) must match the **Code** column in Staff → Tables & QR.
-3. Set `api_url` to your Vercel URL and `api_key` to the same value as `VISION_API_KEY`.
-4. Run with a preview window to check detection:
-   ```bash
-   python table_watcher.py --show
-   ```
-   Then run it without `--show`, and set it to start automatically (Windows Task Scheduler → "At startup").
+### What you need
+- A Windows 10/11 PC that stays on, wired to the same network as the CCTV recorder (DVR/NVR).
+  A normal PC handles ~4 cameras; an NVIDIA GPU handles 10+.
+- The recorder's **IP address, username and password** (usually on a sticker or in its menu → Network).
+- RTSP must be enabled on the recorder (Hikvision: Configuration → Network → Advanced → Integration Protocol; Dahua: Network → Port / RTSP).
 
-**How the decision works:** a person must be in a table's zone in ≥4 of the last 10 checks to mark it **occupied**. It turns **free** only after nobody has been seen there for 90s, so people going to the washroom don't flip it. Cups/plates with no people mark it **needs cleaning**. Tune all of this under `settings:` in `config.yaml`.
+### Set up the camera PC
+1. Install **Python 3.11** from python.org (tick "Add python.exe to PATH").
+2. Copy the [vision/](vision/) folder to the PC, e.g. `C:estaurantision`.
+3. On the website open **Staff → Cameras → "How to set up the camera PC"**, copy the command, and run it in **PowerShell as Administrator** inside that folder. [setup_windows.ps1](vision/setup_windows.ps1):
+   installs everything (GPU version if there is an NVIDIA card), writes `config.yaml`, checks the key, and registers a Windows task that starts the service at boot and restarts it if it crashes.
+4. The **Camera PC** dot on the Cameras page turns green within ~20 s.
 
-**Privacy:** video never leaves the restaurant. Only table codes and status are sent to the website.
+### Add cameras (on the website)
+1. **+ Add camera** → name it, pick the brand (Hikvision / Dahua build the stream address from IP + login + channel; other brands paste the RTSP URL).
+2. The status turns **Online** (or shows the error, e.g. wrong password).
+3. **✏️ Table zones** → the PC sends one still picture → click around each table **and its chairs** → **Done** → **Save zones**. Changes reach the PC within ~20 s.
+4. Fine-tune timings under **Detection settings**.
 
----
+Check it is working on **Staff → Floor**: a green dot on a table = its camera is reporting; the label shows 📷 camera or ✋ manual.
+
+### Troubleshooting
+| Dashboard shows | Fix |
+|---|---|
+| Camera PC: not connected | PC off, no internet, or the task stopped: `Start-ScheduledTask RestaurantCameraService`. Log: `vision\logs\watcher.log` |
+| Camera: Not working - cannot connect | Wrong IP/port/password, RTSP off on the recorder, or the PC is on a different network. Test the URL in VLC → Media → Open Network Stream |
+| Tables flip when waiters pass | Raise "seen in at least … of the last 10 checks" |
+| Table stays occupied too long | Lower "mark free after" seconds |
+
+**Live preview on the PC:** `Stop-ScheduledTask RestaurantCameraService`, then `.venv\Scripts\python table_watcher.py --show` (q to quit), then `Start-ScheduledTask RestaurantCameraService`.
+
+**Test without cameras:** add a camera with brand **Video file** and path `demo/restaurant_overhead.mp4` (any video of people at tables). Add `--record out.mp4` to save an annotated video.
+
+**How the decision works:** a person must be in a table's zone in ≥4 of the last 10 checks to mark it **occupied**. It turns **free** only after nobody has been seen there for 90s, so people going to the washroom don't flip it. Cups/plates with no people mark it **needs cleaning**.
+
+**Privacy:** video is processed on the PC. The only image that ever leaves it is the single still picture an admin requests to draw zones; it is stored in a private bucket that only admins can view.
 
 ## Making 360° and 3D food media
 **360° spin (cheap, looks great):** put the plate on a turntable (a cheap rotating cake stand works). Fix the phone on a tripod. Take 24–36 photos while rotating in equal steps, with the same lighting and a plain background. Name them `01.jpg … 36.jpg`, resize to ~1000px, and upload them all at once in **Menu → 360° spin frames**.

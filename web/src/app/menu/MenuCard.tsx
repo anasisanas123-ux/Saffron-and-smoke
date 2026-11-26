@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import DishPlaceholder from "@/components/media/DishPlaceholder";
 import type { MenuItem } from "@/lib/types";
-import { pkr } from "@/lib/format";
+import { pkr, SHOW_3D } from "@/lib/format";
 import HoverSpin from "@/components/media/HoverSpin";
 import { isCutout } from "@/components/media/ItemMedia";
 
@@ -19,7 +19,7 @@ interface Props {
 export default function MenuCard({ item, qty, onOpen, onAdd, onQty }: Props) {
   const [broken, setBroken] = useState(false);
   const cutout = isCutout(item);
-  const cover = item.image_url ?? item.spin_frames[0] ?? null;
+  const cover = item.image_url ?? (SHOW_3D ? item.spin_frames[0] : null) ?? null;
 
   return (
     <motion.article
@@ -56,8 +56,8 @@ export default function MenuCard({ item, qty, onOpen, onAdd, onQty }: Props) {
           )}
 
           <div className="absolute left-3 top-3 flex gap-1.5">
-            {item.spin_frames.length > 1 && <Badge>360°</Badge>}
-            {item.model_url && <Badge>3D · AR</Badge>}
+            {SHOW_3D && item.spin_frames.length > 1 && <Badge>360°</Badge>}
+            {SHOW_3D && item.model_url && <Badge>3D · AR</Badge>}
           </div>
           <div className="absolute right-3 top-3 flex gap-1.5">
             {item.is_veg && <span title="Vegetarian" className="grid h-6 w-6 place-items-center rounded-md border border-emerald-400/60 bg-black/40 backdrop-blur"><span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /></span>}

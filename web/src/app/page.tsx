@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { RESTAURANT_NAME } from "@/lib/format";
-import { DEMO_ITEMS } from "@/lib/demo-menu";
+import { RESTAURANT_NAME, SHOW_3D } from "@/lib/format";
+import { DEMO_ITEMS, FEATURED_IDS } from "@/lib/demo-menu";
 import LandingHero from "./LandingHero";
 
 export default function Home() {
-  const showcase = DEMO_ITEMS.filter((i) => i.spin_frames.length > 1).slice(0, 4);
+  const showcase = SHOW_3D
+    ? DEMO_ITEMS.filter((i) => i.spin_frames.length > 1).slice(0, 4)
+    : FEATURED_IDS.map((id) => DEMO_ITEMS.find((i) => i.id === id)!).filter(Boolean);
 
   return (
     <main className="theme-dark grain relative min-h-dvh overflow-hidden">
@@ -23,9 +25,11 @@ export default function Home() {
 
         <section className="grid gap-4 pb-12 sm:grid-cols-3">
           {[
-            ["🔄", "See it before you order", "Spin every signature dish in 360° or place it on your table in AR."],
+            SHOW_3D
+              ? ["🔄", "See it before you order", "Spin every signature dish in 360° or place it on your table in AR."]
+              : ["🍛", "Real food, real photos", "Browse the full menu with photos, prices and spice levels."],
             ["📱", "Order from your table", "Scan the QR, tap what you like — it goes straight to the kitchen."],
-            ["⚡", "Track it live", "Watch your order move from the pass to your table in real time."],
+            ["⚡", "Track it live", "Watch your order move from the pass to your table — and play a game while you wait."],
           ].map(([icon, title, text]) => (
             <div key={title} className="glass rounded-3xl p-6 transition hover:-translate-y-1 hover:border-amber-300/30">
               <div className="text-3xl">{icon}</div>

@@ -24,6 +24,11 @@ export async function getStaff() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
-  const { data } = await supabase.from("staff").select("user_id, name, role").eq("user_id", user.id).maybeSingle();
-  return data ? { ...data, email: user.email ?? "" } : null;
+  type Row = { user_id: string; name: string; role: string; active?: boolean };
+  const first = await supabase.from("staff").select("user_id, name, role, active").eq("user_id", user.id).maybeSingle();
+  const data = (first.error
+    ? (await supabase.from("staff").select("user_id, name, role").eq("user_id", user.id).maybeSingle()).data // before upgrade_v2.sql
+    : first.data) as Row | null;
+  if (!data || data.active === false) return null;
+  return { user_id: data.user_id as string, name: data.name as string, role: data.role as "admin" | "kitchen" | "waiter", email: user.email ?? "" };
 }

@@ -2,6 +2,7 @@ import { RESTAURANT_NAME } from "@/lib/format";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getMenu } from "@/lib/menu-data";
+import { getSettings, orderingOptions } from "@/lib/settings";
 import { FEATURED_IDS } from "@/lib/demo-menu";
 import MenuView from "./MenuView";
 
@@ -19,7 +20,7 @@ export default function MenuPage({ searchParams }: { searchParams: SP }) {
 
 async function MenuData({ searchParams }: { searchParams: SP }) {
   const { t } = await searchParams;
-  const menu = await getMenu(t);
+  const [menu, settings] = await Promise.all([getMenu(t), getSettings()]);
 
   return (
     <MenuView
@@ -30,6 +31,7 @@ async function MenuData({ searchParams }: { searchParams: SP }) {
       tableLabel={menu.table?.label ?? null}
       restaurantName={RESTAURANT_NAME}
       demo={menu.demo}
+      ordering={orderingOptions(settings, menu.demo)}
     />
   );
 }

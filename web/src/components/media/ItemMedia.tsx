@@ -6,20 +6,22 @@ import { motion } from "motion/react";
 import SpinViewer from "./SpinViewer";
 import DishPlaceholder from "./DishPlaceholder";
 import type { MenuItem } from "@/lib/types";
+import { SHOW_3D } from "@/lib/format";
 
 const ModelViewer = dynamic(() => import("./ModelViewer"), { ssr: false });
 
 type Mode = "spin" | "model" | "photo";
 
 export function isCutout(item: MenuItem) {
+  if (!SHOW_3D) return false;
   return item.spin_frames.length > 1 || item.media_type === "model";
 }
 
 /** Shows whichever media an item has (360° spin, 3D model, photo) with an animated switcher. */
 export default function ItemMedia({ item, className = "aspect-square" }: { item: MenuItem; className?: string }) {
   const modes: Mode[] = [];
-  if (item.spin_frames.length > 1) modes.push("spin");
-  if (item.model_url) modes.push("model");
+  if (SHOW_3D && item.spin_frames.length > 1) modes.push("spin");
+  if (SHOW_3D && item.model_url) modes.push("model");
   if (item.image_url && !isCutout(item)) modes.push("photo");
   if (modes.length === 0) modes.push("photo");
 

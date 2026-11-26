@@ -2,7 +2,17 @@ import { RESTAURANT_NAME } from "@/lib/format";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getStaff } from "@/lib/supabase/server";
+import type { Metadata } from "next";
 import SignOutButton from "./SignOutButton";
+import ShiftButton from "./ShiftButton";
+import StaffAlerts from "./StaffAlerts";
+import EnablePush from "@/components/EnablePush";
+
+// Installable staff app (Add to Home screen) — see app/staff.webmanifest/route.ts
+export const metadata: Metadata = {
+  manifest: "/staff.webmanifest",
+  appleWebApp: { capable: true, title: "Staff", statusBarStyle: "default" },
+};
 
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -34,6 +44,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
       ? [
           { href: "/staff/admin/menu", label: "📋 Menu" },
           { href: "/staff/admin/tables", label: "🔳 Tables & QR" },
+          { href: "/staff/admin/cameras", label: "📷 Cameras" },
         ]
       : []),
   ];
@@ -50,13 +61,16 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm text-stone-500">
+          <div className="ml-auto flex flex-wrap items-center gap-2 text-sm text-stone-500">
+            <ShiftButton userId={staff.user_id} />
+            <EnablePush audience="staff" compact />
             <span className="hidden sm:inline">
               {staff.name || staff.email} ({staff.role})
             </span>
             <SignOutButton />
           </div>
         </div>
+        {staff.role !== "kitchen" && <StaffAlerts />}
       </header>
       <main className="mx-auto max-w-7xl p-4">{children}</main>
     </div>

@@ -9,3 +9,5 @@ __pycache__/
 vision/.vision_key
 vision/demo/
 supabase/setup_all.sql
+vision/.dashboard_config_cache.json
+vision/logs/

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import crypto from "node:crypto";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { visionAuthorized } from "@/lib/vision-auth";
 
 /**
  * Called by the camera service (vision/table_watcher.py) running in the restaurant.
@@ -19,17 +19,8 @@ const Body = z.object({
     .max(200),
 });
 
-function authorized(req: Request): boolean {
-  const expected = process.env.VISION_API_KEY;
-  const got = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-  if (!expected || !got) return false;
-  const a = Buffer.from(expected);
-  const b = Buffer.from(got);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
 export async function POST(req: Request) {
-  if (!authorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!visionAuthorized(req)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid body" }, { status: 400 });

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import type { MenuItem } from "@/lib/types";
-import { pkr } from "@/lib/format";
+import { pkr, SHOW_3D } from "@/lib/format";
 import SpinViewer from "@/components/media/SpinViewer";
 
 /** Featured dishes carousel with a big draggable 360° view. */
@@ -36,7 +36,7 @@ export default function Hero({
         <div className="order-2 md:order-1">
           <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-300/25 bg-amber-300/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-amber-200">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-300" />
-            {tableLabel ? `Welcome to ${tableLabel}` : "Chef's picks · in 360°"}
+            {tableLabel ? `Welcome to ${tableLabel}` : SHOW_3D ? "Chef's picks · in 360°" : "Chef's picks"}
           </motion.p>
 
           <AnimatePresence mode="wait">
@@ -52,7 +52,7 @@ export default function Hero({
               Add to order
             </button>
             <button className="btn-ghost" onClick={() => onOpen(item)}>
-              {item.model_url ? "Explore in 3D" : "View details"}
+              {SHOW_3D && item.model_url ? "Explore in 3D" : "View details"}
             </button>
           </div>
 
@@ -69,7 +69,7 @@ export default function Hero({
                   className={`group relative h-14 w-14 overflow-hidden rounded-2xl border transition ${idx === i ? "border-amber-300/70 bg-amber-300/10" : "border-white/10 bg-white/5 opacity-60 hover:opacity-100"}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={it.image_url ?? it.spin_frames[0]} alt="" className="h-full w-full object-contain p-1" />
+                  <img src={it.image_url ?? it.spin_frames[0]} alt="" className={`h-full w-full ${SHOW_3D ? "object-contain p-1" : "object-cover"}`} />
                   {idx === i && !paused && (
                     <motion.span key={i} className="absolute bottom-0 left-0 h-0.5 bg-amber-300" initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 7, ease: "linear" }} />
                   )}
@@ -89,9 +89,14 @@ export default function Hero({
               animate={{ opacity: 1, scale: 1, rotate: 0 }}
               exit={{ opacity: 0, scale: 0.9, rotate: 8 }}
               transition={{ type: "spring", bounce: 0.25, duration: 0.7 }}
-              className="relative mx-auto aspect-square w-full max-w-[520px]"
+              className={`relative mx-auto w-full max-w-[520px] ${SHOW_3D ? "aspect-square" : "aspect-[4/3]"}`}
             >
-              <SpinViewer frames={item.spin_frames} alt={item.name} className="h-full w-full" />
+              {SHOW_3D ? (
+                <SpinViewer frames={item.spin_frames} alt={item.name} className="h-full w-full" />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.image_url ?? ""} alt={item.name} className="h-full w-full rounded-[32px] border border-white/10 object-cover shadow-2xl shadow-black/50" />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>

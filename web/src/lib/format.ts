@@ -19,3 +19,6 @@ export function siteUrl(): string {
 }
 
 export const RESTAURANT_NAME = process.env.NEXT_PUBLIC_RESTAURANT_NAME || "Saffron & Smoke";
+
+/** 360° spins and 3D/AR models are hidden unless NEXT_PUBLIC_SHOW_3D=true (photos only). */
+export const SHOW_3D = process.env.NEXT_PUBLIC_SHOW_3D === "true";

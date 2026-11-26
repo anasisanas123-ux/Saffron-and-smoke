@@ -1,6 +1,7 @@
-# Copy to config.yaml and fill in.
+# Normally you don't edit this by hand: setup_windows.ps1 writes config.yaml for you,
+# and cameras + table zones are managed on the website (Staff -> Cameras).
 
-# Your deployed website (or http://localhost:3000 while developing)
+# Your deployed website
 api_url: "https://your-app.vercel.app"
 # Must equal VISION_API_KEY in the website's environment variables
 api_key: "change-me-long-random-string"
@@ -8,22 +9,19 @@ api_key: "change-me-long-random-string"
 # yolo11n.pt = fastest (CPU ok). yolo11s.pt = more accurate, wants a GPU for many cameras.
 model: "yolo11n.pt"
 
-settings:
-  interval_seconds: 1.0       # how often each camera is analysed
-  occupied_min_frames: 4      # person seen in >= 4 of last 10 checks -> occupied
-  free_after_seconds: 90      # nobody seen for 90s -> no longer occupied
-  heartbeat_seconds: 30
-  confidence: 0.35
-  detect_leftovers: true      # cups/plates left with no people -> "needs_cleaning"
+# Optional local overrides (the dashboard settings win for free_after_seconds,
+# occupied_min_frames, confidence and detect_leftovers)
+# settings:
+#   interval_seconds: 1.0     # how often each camera is analysed
+#   heartbeat_seconds: 30
 
-cameras:
-  # Hikvision example:  rtsp://USER:PASS@192.168.1.64:554/Streaming/Channels/101
-  # Dahua example:      rtsp://USER:PASS@192.168.1.108:554/cam/realmonitor?channel=1&subtype=0
-  # Webcam:             "0"     Video file for testing: "test.mp4"
-  - name: "hall-cam-1"
-    source: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
-    tables:            # generate these polygons with calibrate.py
-      - code: "T1"
-        polygon: [[100, 200], [400, 200], [420, 450], [80, 450]]
-      - code: "T2"
-        polygon: [[500, 200], [800, 200], [820, 450], [480, 450]]
+# ---------------------------------------------------------------------------
+# Advanced / testing only: list cameras here instead of on the website.
+# If this list exists, the dashboard camera setup is ignored.
+# Polygons are in pixels; generate them with calibrate.py.
+# cameras:
+#   - name: "hall-cam-1"
+#     source: "rtsp://admin:password@192.168.1.64:554/Streaming/Channels/101"
+#     tables:
+#       - code: "T1"
+#         polygon: [[100, 200], [400, 200], [420, 450], [80, 450]]
