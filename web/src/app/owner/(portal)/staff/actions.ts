@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireOwner } from "@/lib/owner-auth";
+import { isOwner } from "@/lib/owner-auth";
+import { getStaff } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isDbConfigured } from "@/lib/menu-data";
 
@@ -11,8 +12,9 @@ export type StaffActionState = { ok?: string; error?: string } | null;
 const Role = z.enum(["admin", "kitchen", "waiter"]);
 const Uuid = z.string().regex(/^[0-9a-f-]{36}$/i);
 
+/** Owner (portal password) or a signed-in manager may manage staff. */
 async function guard() {
-  await requireOwner();
+  if (!(await isOwner()) && (await getStaff())?.role !== "admin") throw new Error("Not allowed");
   if (!isDbConfigured()) throw new Error("Connect Supabase first.");
   return createAdminClient();
 }
@@ -48,6 +50,7 @@ export async function addStaff(_prev: StaffActionState, form: FormData): Promise
     }
     if (staffErr) return { error: staffErr.message };
     revalidatePath("/owner/staff");
+    revalidatePath("/staff/admin/staff");
     return { ok: `${name} can now sign in at /staff/login with ${email}.` };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Failed" };
@@ -63,6 +66,7 @@ export async function updateStaff(userId: string, patch: { name?: string; role?:
     const { error } = await db.from("staff").update(p.data).eq("user_id", id.data);
     if (error) return { error: error.message };
     revalidatePath("/owner/staff");
+    revalidatePath("/staff/admin/staff");
     return { ok: "Saved" };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Failed" };
@@ -96,6 +100,7 @@ export async function setStaffActive(userId: string, active: boolean): Promise<S
     if (banErr) return { error: banErr.message };
     if (!active) await db.from("staff_shifts").update({ ended_at: new Date().toISOString() }).eq("user_id", id.data).is("ended_at", null);
     revalidatePath("/owner/staff");
+    revalidatePath("/staff/admin/staff");
     return { ok: active ? "Restored" : "Deactivated" };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Failed" };

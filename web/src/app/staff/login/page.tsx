@@ -51,6 +51,9 @@ export default function StaffLogin() {
         <button disabled={busy} className="w-full rounded-xl bg-amber-600 py-3 font-semibold text-white disabled:opacity-60">
           {busy ? "Signing in…" : "Sign in"}
         </button>
+        <p className="text-center text-sm text-stone-500">
+          Owner? <a href="/owner" className="font-medium text-amber-700 hover:underline">Open the owner portal →</a>
+        </p>
       </form>
     </main>
   );

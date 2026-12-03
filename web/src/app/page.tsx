@@ -16,9 +16,14 @@ export default function Home() {
       <div className="relative z-10 mx-auto flex min-h-dvh max-w-6xl flex-col px-6 sm:px-10">
         <nav className="flex items-center justify-between py-6">
           <span className="font-display text-2xl font-semibold tracking-tight">{RESTAURANT_NAME}</span>
-          <Link href="/staff/login" className="text-sm text-white/50 transition hover:text-white">
-            Staff login →
-          </Link>
+          <span className="flex gap-5">
+            <Link href="/staff/login" className="text-sm text-white/50 transition hover:text-white">
+              Staff login →
+            </Link>
+            <Link href="/owner" className="text-sm text-white/50 transition hover:text-white">
+              Owner →
+            </Link>
+          </span>
         </nav>
 
         <LandingHero items={showcase} />

@@ -45,6 +45,8 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
           { href: "/staff/admin/menu", label: "📋 Menu" },
           { href: "/staff/admin/tables", label: "🔳 Tables & QR" },
           { href: "/staff/admin/cameras", label: "📷 Cameras" },
+          { href: "/staff/admin/staff", label: "👥 Staff" },
+          { href: "/owner", label: "📊 Analytics & reviews" },
         ]
       : []),
   ];
